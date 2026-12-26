@@ -20,6 +20,71 @@ $shopWaNumber = whatsapp_phone($shopWaDisplay);
 $quickWaText = 'Hello ' . $settings['shop_name'] . ', I would like to book a laundry drop-off / pickup.';
 $quickWaUrl = 'https://wa.me/' . rawurlencode($shopWaNumber) . '?text=' . rawurlencode($quickWaText);
 $telHref = 'tel:' . preg_replace('/[^\d+]/', '', $settings['shop_phone']);
+
+// SEO metadata & absolute URLs (uses APP_URL from .env or live host)
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$liveBase = !empty($_SERVER['HTTP_HOST'])
+    ? $scheme . '://' . $_SERVER['HTTP_HOST'] . rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/')
+    : '';
+$siteUrl = (defined('APP_URL') && APP_URL !== '' && !str_contains(APP_URL, 'localhost'))
+    ? rtrim(APP_URL, '/')
+    : ($liveBase !== '' ? $liveBase : rtrim((string)APP_URL, '/'));
+$canonicalUrl = $siteUrl . '/';
+$ogImageUrl = $siteUrl . '/assets/images/og-image.png';
+$logoUrl = $siteUrl . '/assets/images/logo-full.png';
+
+$seoTitle = $settings['shop_name'] . ' — Laundry & Garment Care at ' . $settings['shop_location'] . ' | Soo Clean Soo Fresh';
+$seoDescription = 'Fast, affordable wash & fold, formal garment care, and bedding laundry at ' . $settings['shop_name']
+    . ' (' . $settings['shop_location'] . '). Transparent per-item pricing from ' . format_money($lowestPrice)
+    . '. Book on WhatsApp: ' . $shopWaDisplay . '.';
+$seoKeywords = 'TG Cleans, laundry service, ' . $settings['shop_location'] . ' laundry, wash and fold, dry cleaning, bedding laundry, blanket washing, Ghana laundry prices, Soo Clean Soo Fresh';
+
+// Dynamic Schema.org LocalBusiness / DryCleaningOrLaundry structured data
+$schemaOffers = [];
+foreach ($items as $it) {
+    $schemaOffers[] = [
+        '@type' => 'Offer',
+        'priceCurrency' => 'GHS',
+        'price' => number_format((float)$it['unit_price'], 2, '.', ''),
+        'itemOffered' => [
+            '@type' => 'Service',
+            'name' => $it['name'] . ' Laundry',
+            'category' => $it['category'],
+        ],
+    ];
+}
+
+$structuredData = [
+    '@context' => 'https://schema.org',
+    '@type' => 'DryCleaningOrLaundry',
+    'name' => $settings['shop_name'],
+    'slogan' => 'Soo Clean Soo Fresh',
+    'description' => $seoDescription,
+    'url' => $canonicalUrl,
+    'logo' => $logoUrl,
+    'image' => $ogImageUrl,
+    'telephone' => $settings['shop_phone'],
+    'email' => $settings['shop_email'],
+    'priceRange' => format_money($lowestPrice) . '+',
+    'address' => [
+        '@type' => 'PostalAddress',
+        'streetAddress' => $settings['shop_location'],
+        'addressCountry' => 'GH',
+    ],
+    'contactPoint' => [
+        [
+            '@type' => 'ContactPoint',
+            'telephone' => $shopWaDisplay,
+            'contactType' => 'customer service',
+            'availableLanguage' => ['English'],
+        ],
+    ],
+    'hasOfferCatalog' => [
+        '@type' => 'OfferCatalog',
+        'name' => 'Laundry & Clothing Price List',
+        'itemListElement' => $schemaOffers,
+    ],
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -27,11 +92,48 @@ $telHref = 'tel:' . preg_replace('/[^\d+]/', '', $settings['shop_phone']);
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#143d8f">
-  <meta name="description" content="<?= e($settings['shop_name']) ?> at <?= e($settings['shop_location']) ?> — Soo Clean Soo Fresh laundry & garment care with transparent <?= e($settings['currency_symbol']) ?> pricing.">
-  <title><?= e($settings['shop_name']) ?> — Soo Clean Soo Fresh | Laundry Services</title>
+
+  <!-- Primary SEO Meta Tags -->
+  <title><?= e($seoTitle) ?></title>
+  <meta name="title" content="<?= e($seoTitle) ?>">
+  <meta name="description" content="<?= e($seoDescription) ?>">
+  <meta name="keywords" content="<?= e($seoKeywords) ?>">
+  <meta name="author" content="<?= e($settings['shop_name']) ?>">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="<?= e($canonicalUrl) ?>">
+
+  <!-- Open Graph / WhatsApp / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="<?= e($settings['shop_name']) ?>">
+  <meta property="og:locale" content="en_GH">
+  <meta property="og:url" content="<?= e($canonicalUrl) ?>">
+  <meta property="og:title" content="<?= e($seoTitle) ?>">
+  <meta property="og:description" content="<?= e($seoDescription) ?>">
+  <meta property="og:image" content="<?= e($ogImageUrl) ?>">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="<?= e($settings['shop_name']) ?> — Soo Clean Soo Fresh Laundry Services">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:url" content="<?= e($canonicalUrl) ?>">
+  <meta name="twitter:title" content="<?= e($seoTitle) ?>">
+  <meta name="twitter:description" content="<?= e($seoDescription) ?>">
+  <meta name="twitter:image" content="<?= e($ogImageUrl) ?>">
+  <meta name="twitter:image:alt" content="<?= e($settings['shop_name']) ?> — Soo Clean Soo Fresh Laundry Services">
+
+  <!-- PWA & App Icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="<?= e($settings['shop_name']) ?>">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+
+  <!-- Structured Data (Schema.org DryCleaningOrLaundry) -->
+  <script type="application/ld+json"><?= json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">

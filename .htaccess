@@ -24,5 +24,6 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteRule ^sitemap\.xml$ sitemap.php [L]
   RewriteRule ^(config|database|includes|storage)/ - [F,L]
 </IfModule>
