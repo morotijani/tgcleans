@@ -90,8 +90,11 @@ require __DIR__ . '/includes/layout_top.php';
 <!-- Authentic TG CLEANS Digital Invoice Card -->
 <article class="receipt-paper" id="receiptPaper">
   <div class="receipt-header">
-    <div>
-      <h2 class="receipt-brand"><?= e($settings['shop_name']) ?></h2>
+    <div class="receipt-brand-col">
+      <img src="assets/images/logo-full.png" alt="<?= e($settings['shop_name']) ?>" class="receipt-logo-img">
+      <?php if (strcasecmp(trim($settings['shop_name']), 'TG CLEANS') !== 0): ?>
+        <h2 class="receipt-brand" style="font-size:17px; margin-top:4px;"><?= e($settings['shop_name']) ?></h2>
+      <?php endif; ?>
       <div class="receipt-location">Location: <?= e($settings['shop_location']) ?></div>
       <div class="receipt-contact">
         Tel: <?= e($settings['shop_phone']) ?> | Email: <?= e($settings['shop_email']) ?>
@@ -99,14 +102,12 @@ require __DIR__ . '/includes/layout_top.php';
     </div>
     <div class="receipt-serial-box">
       <div class="receipt-serial"><?= e($order['invoice_number']) ?></div>
-      <div class="receipt-washer-icon" aria-hidden="true">
-        <span class="material-symbols-rounded">local_laundry_service</span>
-      </div>
+      <div class="receipt-invoice-pill" style="margin-top:8px; display:inline-block;">INVOICE</div>
     </div>
   </div>
 
   <div class="receipt-badge-row">
-    <span class="receipt-invoice-pill">INVOICE</span>
+    <span class="receipt-tagline-chip">Official Laundry Receipt</span>
     <span class="badge <?= e($pMeta['class']) ?>"><?= e($pMeta['label']) ?></span>
   </div>
 

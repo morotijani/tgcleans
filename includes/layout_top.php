@@ -17,9 +17,11 @@ $csrf = csrf_token();
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#1b4d89">
+  <meta name="theme-color" content="#143d8f">
   <meta name="csrf-token" content="<?= e($csrf) ?>">
   <title><?= e($pageTitle) ?> — <?= e($settings['shop_name']) ?></title>
+  <link rel="icon" type="image/png" href="assets/images/logo-mark.png">
+  <link rel="apple-touch-icon" href="assets/images/logo-mark.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
@@ -38,9 +40,9 @@ $csrf = csrf_token();
             <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
           </a>
         <?php else: ?>
-          <div class="brand-mark" aria-hidden="true">
-            <span class="material-symbols-rounded">local_laundry_service</span>
-          </div>
+          <a href="index.php" class="brand-mark brand-logo-pill" aria-label="<?= e($settings['shop_name']) ?> Home">
+            <img src="assets/images/logo-mark.png" alt="<?= e($settings['shop_name']) ?> logo">
+          </a>
         <?php endif; ?>
         <div class="topbar-title-wrap">
           <h1 class="topbar-title"><?= e($pageTitle) ?></h1>

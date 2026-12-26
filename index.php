@@ -50,6 +50,15 @@ $activeNav = 'home';
 require __DIR__ . '/includes/layout_top.php';
 ?>
 
+<section class="brand-hero-card">
+  <img src="assets/images/logo-full.png" alt="<?= e($settings['shop_name']) ?>" class="brand-hero-logo">
+  <div class="brand-hero-meta">
+    <span><?= e($settings['shop_location']) ?></span>
+    <span>•</span>
+    <span><?= e($settings['shop_phone']) ?></span>
+  </div>
+</section>
+
 <section class="stats-grid">
   <div class="stat-card accent-blue">
     <span class="stat-label">Today's Revenue</span>
