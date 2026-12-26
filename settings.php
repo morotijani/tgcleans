@@ -14,6 +14,22 @@ $backUrl = 'index.php';
 require __DIR__ . '/includes/layout_top.php';
 ?>
 
+<section class="card stack-sm" id="installAppCard">
+  <div class="row-between">
+    <div class="row-gap">
+      <img src="assets/images/icon-192.png" alt="TG Cleans" style="width:42px; height:42px; border-radius:11px; border:1px solid var(--border);">
+      <div>
+        <div style="font-weight:700; font-size:14.5px;">Install on Phone</div>
+        <div class="text-muted" id="installStatusText">Add TG Cleans to your home screen</div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-soft btn-sm" id="settingsInstallBtn">
+      <span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>
+      Install
+    </button>
+  </div>
+</section>
+
 <form id="settingsForm" class="card stack-md">
   <h2 class="section-title">Business Info (Shown on Invoice)</h2>
 
@@ -68,6 +84,19 @@ $pageScript = <<<'HTML'
 (function () {
   const form = document.getElementById('settingsForm');
   const btn = document.getElementById('saveSettingsBtn');
+  const installBtn = document.getElementById('settingsInstallBtn');
+  const installStatusText = document.getElementById('installStatusText');
+
+  function refreshInstallStatus() {
+    if (TGCleans.isStandalone()) {
+      installStatusText.textContent = 'Running as installed mobile app';
+      installBtn.textContent = 'Installed';
+      installBtn.disabled = true;
+    }
+  }
+  refreshInstallStatus();
+  document.addEventListener('tgcleans:installed', refreshInstallStatus);
+  installBtn.addEventListener('click', () => TGCleans.triggerInstall());
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

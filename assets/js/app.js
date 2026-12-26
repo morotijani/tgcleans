@@ -67,11 +67,110 @@ window.TGCleans = (function () {
     }
   });
 
+  // =========================================================================
+  // PWA Service Worker Registration & Install Prompt Handling
+  // =========================================================================
+  let deferredInstallPrompt = null;
+  const DISMISS_KEY = 'tgcleans_install_dismissed_at';
+
+  function isStandalone() {
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function isIOS() {
+    return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  }
+
+  function wasRecentlyDismissed() {
+    try {
+      const ts = Number(localStorage.getItem(DISMISS_KEY) || 0);
+      return ts > 0 && Date.now() - ts < 7 * 24 * 60 * 60 * 1000;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function showInstallBanner() {
+    if (isStandalone() || wasRecentlyDismissed()) return;
+    const banner = document.getElementById('installBanner');
+    if (banner) banner.hidden = false;
+  }
+
+  function hideInstallBanner() {
+    const banner = document.getElementById('installBanner');
+    if (banner) banner.hidden = true;
+  }
+
+  async function triggerInstall() {
+    if (isStandalone()) {
+      showToast('TG Cleans is already installed as an app.', 'success');
+      return;
+    }
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      hideInstallBanner();
+      if (choice && choice.outcome === 'accepted') {
+        showToast('Installing TG Cleans...', 'success');
+      }
+      return;
+    }
+    openModal('iosInstallModal');
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    showInstallBanner();
+    document.dispatchEvent(new CustomEvent('tgcleans:install-ready'));
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    hideInstallBanner();
+    showToast('TG Cleans added to your home screen!', 'success');
+    document.dispatchEvent(new CustomEvent('tgcleans:installed'));
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const installBtn = document.getElementById('installBannerBtn');
+    const closeBtn = document.getElementById('installBannerClose');
+
+    if (installBtn) {
+      installBtn.addEventListener('click', triggerInstall);
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        hideInstallBanner();
+        try {
+          localStorage.setItem(DISMISS_KEY, String(Date.now()));
+        } catch (_) {}
+      });
+    }
+
+    // Show clean install helper banner on iOS Safari when not installed
+    if (isIOS() && !isStandalone()) {
+      showInstallBanner();
+    }
+  });
+
   return {
     api,
     showToast,
     formatMoney,
     openModal,
     closeModal,
+    triggerInstall,
+    isStandalone,
   };
 })();

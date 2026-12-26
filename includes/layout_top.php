@@ -18,10 +18,15 @@ $csrf = csrf_token();
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#143d8f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="<?= e($settings['shop_name']) ?>">
   <meta name="csrf-token" content="<?= e($csrf) ?>">
   <title><?= e($pageTitle) ?> — <?= e($settings['shop_name']) ?></title>
-  <link rel="icon" type="image/png" href="assets/images/logo-mark.png">
-  <link rel="apple-touch-icon" href="assets/images/logo-mark.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
@@ -58,5 +63,20 @@ $csrf = csrf_token();
     </header>
 
     <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <!-- PWA Install Prompt Banner (hidden unless installable) -->
+    <div id="installBanner" class="install-banner no-print" hidden>
+      <div class="install-banner-left">
+        <img src="assets/images/icon-192.png" alt="TG Cleans" class="install-banner-icon">
+        <div>
+          <div class="install-banner-title">Install TG Cleans App</div>
+          <div class="install-banner-sub">Add shortcut to your home screen</div>
+        </div>
+      </div>
+      <div class="install-banner-actions">
+        <button type="button" id="installBannerBtn" class="btn btn-primary btn-sm">Install</button>
+        <button type="button" id="installBannerClose" class="install-dismiss" aria-label="Dismiss">&times;</button>
+      </div>
+    </div>
 
     <main class="app-content <?= e($contentClass) ?>">
