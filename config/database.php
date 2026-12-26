@@ -145,12 +145,12 @@ function ensure_schema(PDO $pdo): void
         ");
 
         $defaultSettings = [
-            'shop_name' => 'TG CLEANS',
-            'shop_location' => 'Airport Round About',
-            'shop_phone' => '024 669 9797',
-            'shop_whatsapp' => '0249892588',
-            'shop_email' => 'tgcleans03@gmail.com',
-            'currency_symbol' => 'GH₵',
+            'shop_name' => DEFAULT_SHOP_NAME,
+            'shop_location' => DEFAULT_SHOP_LOCATION,
+            'shop_phone' => DEFAULT_SHOP_PHONE,
+            'shop_whatsapp' => DEFAULT_SHOP_WHATSAPP,
+            'shop_email' => DEFAULT_SHOP_EMAIL,
+            'currency_symbol' => DEFAULT_CURRENCY_SYMBOL,
             'next_invoice_number' => '454',
             'lost_invoice_fine' => '2.00',
             'receipt_notes' => "Come with your invoice before coming for your laundry.\nLaundry left in our office for 2 to 3 weeks requires penalty.\nIf you leave your laundry with us for more than 2 to 3 months don't hold us responsible when some of the items are missing.\nIf you lost your invoice you will fine 2.00",
