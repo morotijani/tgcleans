@@ -9,7 +9,7 @@ $pageTitle = 'Shop Settings';
 $pageSubtitle = 'Receipt & business details';
 $activeNav = '';
 $showBack = true;
-$backUrl = 'index.php';
+$backUrl = 'dashboard.php';
 
 require __DIR__ . '/includes/layout_top.php';
 ?>
@@ -27,6 +27,13 @@ require __DIR__ . '/includes/layout_top.php';
       <span class="material-symbols-rounded" aria-hidden="true">install_mobile</span>
       Install
     </button>
+  </div>
+  <div style="padding-top:8px; border-top:1px dashed var(--border);" class="row-between">
+    <span class="text-muted">Public Customer Website</span>
+    <a href="index.php" class="link-sm" style="display:inline-flex; align-items:center; gap:4px;">
+      View Landing Page
+      <span class="material-symbols-rounded" style="font-size:16px;">open_in_new</span>
+    </a>
   </div>
 </section>
 

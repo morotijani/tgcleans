@@ -6,150 +6,575 @@ require_once __DIR__ . '/includes/helpers.php';
 $pdo = db();
 $settings = get_settings();
 
-// Dashboard summary metrics
-$today = date('Y-m-d');
-
-$todayStats = $pdo->prepare(
-    "SELECT COUNT(*) AS count_today,
-            COALESCE(SUM(amount_paid), 0) AS collected_today
-     FROM orders
-     WHERE order_date = ?"
-);
-$todayStats->execute([$today]);
-$ts = $todayStats->fetch() ?: ['count_today' => 0, 'collected_today' => 0];
-
-$activeCount = (int)$pdo->query(
-    "SELECT COUNT(*) FROM orders WHERE laundry_status IN ('received', 'washing', 'ready')"
-)->fetchColumn();
-
-$readyCount = (int)$pdo->query(
-    "SELECT COUNT(*) FROM orders WHERE laundry_status = 'ready'"
-)->fetchColumn();
-
-$unpaidTotal = (float)$pdo->query(
-    "SELECT COALESCE(SUM(total_amount - amount_paid), 0) FROM orders WHERE payment_status IN ('unpaid', 'partial')"
-)->fetchColumn();
-
-$overdueCount = (int)$pdo->query(
-    "SELECT COUNT(*) FROM orders WHERE laundry_status != 'collected' AND DATEDIFF(CURDATE(), order_date) >= 14"
-)->fetchColumn();
-
-// Recent orders
-$recentOrders = $pdo->query(
-    "SELECT o.*,
-            (SELECT COALESCE(SUM(quantity), 0) FROM order_items oi WHERE oi.order_id = o.id) AS total_pieces
-     FROM orders o
-     ORDER BY o.id DESC
-     LIMIT 12"
+$items = $pdo->query(
+    'SELECT id, name, category, unit_price FROM clothing_items WHERE is_active = 1 ORDER BY sort_order ASC, name ASC'
 )->fetchAll();
 
-$pageTitle = $settings['shop_name'];
-$pageSubtitle = $settings['shop_location'];
-$activeNav = 'home';
+$categories = array_values(array_unique(array_map(fn($i) => $i['category'], $items)));
+$featuredItems = array_slice($items, 0, 5);
+$lowestPrice = !empty($items) ? min(array_map(fn($i) => (float)$i['unit_price'], $items)) : 2.00;
+$noteLines = array_values(array_filter(array_map('trim', explode("\n", (string)$settings['receipt_notes']))));
 
-require __DIR__ . '/includes/layout_top.php';
+$shopWaNumber = whatsapp_phone($settings['shop_phone']);
+$quickWaText = 'Hello ' . $settings['shop_name'] . ', I would like to book a laundry drop-off / pickup.';
+$quickWaUrl = 'https://wa.me/' . rawurlencode($shopWaNumber) . '?text=' . rawurlencode($quickWaText);
+$telHref = 'tel:' . preg_replace('/[^\d+]/', '', $settings['shop_phone']);
 ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#143d8f">
+  <meta name="description" content="<?= e($settings['shop_name']) ?> at <?= e($settings['shop_location']) ?> — Soo Clean Soo Fresh laundry & garment care with transparent <?= e($settings['currency_symbol']) ?> pricing.">
+  <title><?= e($settings['shop_name']) ?> — Soo Clean Soo Fresh | Laundry Services</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0,0" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/landing.css">
+</head>
+<body id="top">
 
-<section class="brand-hero-card">
-  <img src="assets/images/logo-full.png" alt="<?= e($settings['shop_name']) ?>" class="brand-hero-logo">
-  <div class="brand-hero-meta">
-    <span><?= e($settings['shop_location']) ?></span>
-    <span>•</span>
-    <span><?= e($settings['shop_phone']) ?></span>
-  </div>
-</section>
+  <!-- Sticky Navigation -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="nav-brand">
+        <img src="assets/images/logo-mark.png" alt="<?= e($settings['shop_name']) ?> logo">
+        <span class="nav-brand-text">
+          <span class="nav-brand-name"><?= e($settings['shop_name']) ?></span>
+          <span class="nav-brand-tag">Soo Clean Soo Fresh</span>
+        </span>
+      </a>
 
-<section class="stats-grid">
-  <div class="stat-card accent-blue">
-    <span class="stat-label">Today's Revenue</span>
-    <span class="stat-value"><?= e(format_money($ts['collected_today'])) ?></span>
-    <span class="stat-sub"><?= (int)$ts['count_today'] ?> order<?= (int)$ts['count_today'] === 1 ? '' : 's' ?> today</span>
-  </div>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#services">Services</a>
+        <a href="#prices">Prices</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#track">Track Order</a>
+        <a href="#contact">Contact</a>
+      </nav>
 
-  <div class="stat-card">
-    <span class="stat-label">Active Laundry</span>
-    <span class="stat-value"><?= $activeCount ?></span>
-    <span class="stat-sub"><?= $readyCount ?> ready for pickup</span>
-  </div>
+      <div class="nav-actions">
+        <a href="<?= e($quickWaUrl) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm nav-wa-desktop">
+          <span class="material-symbols-rounded" aria-hidden="true">chat</span>
+          WhatsApp
+        </a>
+        <a href="dashboard.php" class="btn btn-ghost btn-sm">
+          <span class="material-symbols-rounded" aria-hidden="true">smartphone</span>
+          Staff App
+        </a>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+          <span class="material-symbols-rounded">menu</span>
+        </button>
+      </div>
+    </div>
 
-  <div class="stat-card">
-    <span class="stat-label">Unpaid Balance</span>
-    <span class="stat-value <?= $unpaidTotal > 0 ? 'text-danger' : '' ?>"><?= e(format_money($unpaidTotal)) ?></span>
-    <span class="stat-sub">Across pending invoices</span>
-  </div>
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#services" class="drawer-link">Services</a>
+      <a href="#prices" class="drawer-link">Price List</a>
+      <a href="#how-it-works" class="drawer-link">How It Works</a>
+      <a href="#track" class="drawer-link">Track My Laundry</a>
+      <a href="#contact" class="drawer-link">Location &amp; Contact</a>
+      <a href="<?= e($quickWaUrl) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm" style="margin-top:6px;">
+        <span class="material-symbols-rounded" aria-hidden="true">chat</span>
+        Chat on WhatsApp
+      </a>
+    </div>
+  </header>
 
-  <div class="stat-card">
-    <span class="stat-label">Overdue (2+ wks)</span>
-    <span class="stat-value <?= $overdueCount > 0 ? 'text-danger' : '' ?>"><?= $overdueCount ?></span>
-    <span class="stat-sub">Uncollected items</span>
-  </div>
-</section>
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-pill">
+          <span class="material-symbols-rounded" aria-hidden="true">location_on</span>
+          <?= e($settings['shop_location']) ?>
+        </div>
+        <h1>
+          Laundry Done Right — <span>Soo Clean, Soo Fresh.</span>
+        </h1>
+        <p class="hero-lead">
+          Drop off your everyday wear, formal outfits, and heavy bedding at <?= e($settings['shop_name']) ?>.
+          Crisp washing, careful handling, and clear prices starting from <strong><?= e(format_money($lowestPrice)) ?></strong>.
+        </p>
 
-<a href="new_order.php" class="btn btn-primary btn-block">
-  <span class="material-symbols-rounded" aria-hidden="true">add_circle</span>
-  New Laundry Order
-</a>
+        <div class="hero-cta-row">
+          <a href="<?= e($quickWaUrl) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp">
+            <span class="material-symbols-rounded" aria-hidden="true">chat</span>
+            Book via WhatsApp
+          </a>
+          <a href="#prices" class="btn btn-outline">
+            <span class="material-symbols-rounded" aria-hidden="true">sell</span>
+            View Price List
+          </a>
+        </div>
 
-<form action="orders.php" method="get" class="search-box">
-  <span class="material-symbols-rounded" aria-hidden="true">search</span>
-  <input type="search" name="q" class="input" placeholder="Search invoice #, customer or phone...">
-</form>
+        <div class="hero-highlights">
+          <div class="hero-highlight">
+            <span class="material-symbols-rounded" aria-hidden="true">verified</span>
+            Transparent per-item pricing
+          </div>
+          <div class="hero-highlight">
+            <span class="material-symbols-rounded" aria-hidden="true">receipt_long</span>
+            Instant digital WhatsApp invoice
+          </div>
+          <div class="hero-highlight">
+            <span class="material-symbols-rounded" aria-hidden="true">local_laundry_service</span>
+            Gentle care for every fabric
+          </div>
+        </div>
+      </div>
 
-<div class="chip-row">
-  <a href="orders.php?status=ready" class="chip">Ready for Pickup (<?= $readyCount ?>)</a>
-  <a href="orders.php?payment=owing" class="chip">Unpaid / Owing</a>
-  <a href="orders.php?status=overdue" class="chip">Overdue (<?= $overdueCount ?>)</a>
-  <a href="prices.php" class="chip">Manage Prices</a>
-</div>
+      <!-- Brand & Live Price Preview Card -->
+      <aside class="hero-card" aria-label="Popular laundry prices">
+        <div class="hero-card-logo">
+          <img src="assets/images/logo-full.png" alt="<?= e($settings['shop_name']) ?> — Soo Clean Soo Fresh">
+        </div>
+        <div class="hero-card-title">
+          <span>Popular Prices</span>
+          <span>Live Rate Card</span>
+        </div>
+        <div class="sample-price-list">
+          <?php foreach ($featuredItems as $fi): ?>
+            <div class="sample-price-item">
+              <span><?= e($fi['name']) ?></span>
+              <strong><?= e(format_money($fi['unit_price'])) ?></strong>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <div class="hero-card-footer">
+          <span><?= count($items) ?> items priced clearly</span>
+          <a href="#prices" style="color:var(--brand); font-weight:700; text-decoration:none;">
+            Estimate your bill →
+          </a>
+        </div>
+      </aside>
+    </div>
+  </section>
 
-<div class="section-header">
-  <h2 class="section-title">Recent Invoices</h2>
-  <a href="orders.php" class="link-sm">View All</a>
-</div>
+  <!-- Services Section -->
+  <section class="section" id="services">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">What We Do</span>
+        <h2>Simple, Dependable Laundry Care</h2>
+        <p>From daily shirts and trousers to heavy blankets and formal suits, every item gets fresh, attentive care.</p>
+      </div>
 
-<?php if (empty($recentOrders)): ?>
-  <div class="empty-state">
-    <span class="material-symbols-rounded" style="font-size:40px; color:#94a3b8;" aria-hidden="true">local_laundry_service</span>
-    <h3>No orders yet</h3>
-    <p>Tap "New Laundry Order" to record your first drop-off and generate an invoice.</p>
-    <a href="new_order.php" class="btn btn-soft btn-sm">Create First Invoice</a>
-  </div>
-<?php else: ?>
-  <div class="order-list">
-    <?php foreach ($recentOrders as $order): ?>
-      <?php
-        $lMeta = laundry_status_meta($order['laundry_status']);
-        $pMeta = payment_status_meta($order['payment_status']);
-        $overdue = order_overdue_info($order);
-      ?>
-      <a href="receipt.php?id=<?= (int)$order['id'] ?>" class="order-card">
-        <div class="order-card-top">
-          <div>
-            <div class="order-customer"><?= e($order['customer_name']) ?></div>
-            <div class="order-meta">
-              <span><?= e($order['customer_phone']) ?></span>
-              <span>•</span>
-              <span><?= (int)$order['total_pieces'] ?> pc<?= (int)$order['total_pieces'] === 1 ? '' : 's' ?></span>
-              <span>•</span>
-              <span><?= e(format_receipt_date($order['order_date'])) ?></span>
+      <div class="services-grid">
+        <article class="service-card">
+          <div class="service-icon">
+            <span class="material-symbols-rounded" aria-hidden="true">local_laundry_service</span>
+          </div>
+          <h3>Everyday Wash &amp; Fold</h3>
+          <p>Round neck shirts, polos, jeans, trousers, hoodies, and shorts washed clean, dried fresh, and neatly folded.</p>
+        </article>
+
+        <article class="service-card">
+          <div class="service-icon">
+            <span class="material-symbols-rounded" aria-hidden="true">checkroom</span>
+          </div>
+          <h3>Formal &amp; Delicate Wear</h3>
+          <p>Long-sleeve shirts, dresses, gowns, and 2-piece suits handled carefully so you always step out sharp.</p>
+        </article>
+
+        <article class="service-card">
+          <div class="service-icon">
+            <span class="material-symbols-rounded" aria-hidden="true">bed</span>
+          </div>
+          <h3>Bedding &amp; Home Linens</h3>
+          <p>Deep cleaning for bedsheets, pillowcases, blankets, duvets, towels, and curtains to restore freshness.</p>
+        </article>
+
+        <article class="service-card">
+          <div class="service-icon">
+            <span class="material-symbols-rounded" aria-hidden="true">receipt_long</span>
+          </div>
+          <h3>Clear Digital Receipts</h3>
+          <p>Every order gets a numbered invoice with itemised pricing — printable or sent straight to your WhatsApp.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Price List & Estimator -->
+  <section class="section section-alt" id="prices">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Live Price List</span>
+        <h2>Honest Per-Item Pricing</h2>
+        <p>Tap <strong>+</strong> on any items below to calculate your estimate and send your laundry list to us on WhatsApp.</p>
+      </div>
+
+      <div class="price-filter-bar" id="landingCatBar">
+        <button type="button" class="filter-pill active" data-cat="ALL">All Items</button>
+        <?php foreach ($categories as $cat): ?>
+          <button type="button" class="filter-pill" data-cat="<?= e($cat) ?>"><?= e($cat) ?></button>
+        <?php endforeach; ?>
+      </div>
+
+      <div class="price-cards-grid" id="landingPriceGrid"></div>
+
+      <div class="estimator-bar" id="estimatorBar" hidden>
+        <div>
+          <div class="estimator-sub" id="estCountText">0 items selected</div>
+          <div class="estimator-total" id="estTotalText"><?= e(format_money(0)) ?></div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" class="btn btn-sm" id="clearEstBtn" style="background:rgba(255,255,255,0.16); color:#fff;">
+            Clear
+          </button>
+          <a href="#" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm" id="sendEstWaBtn">
+            <span class="material-symbols-rounded" aria-hidden="true">chat</span>
+            Send Order on WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="section" id="how-it-works">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">How It Works</span>
+        <h2>Fresh Clothes in 3 Easy Steps</h2>
+        <p>Quick drop-off, transparent billing, and smooth collection at <?= e($settings['shop_location']) ?>.</p>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Drop Off Your Laundry</h3>
+          <p>Visit us at <?= e($settings['shop_location']) ?> or send your list on WhatsApp. We count every piece and issue your numbered invoice.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>We Wash &amp; Freshen</h3>
+          <p>Your clothes are sorted and washed with quality detergents to leave them spotless, soft, and smelling fresh.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Track &amp; Collect</h3>
+          <p>Check your order status anytime below, bring your invoice number, and pick up your ready laundry.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Track Order Section -->
+  <section class="section section-alt" id="track">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Order Status</span>
+        <h2>Track Your Laundry</h2>
+        <p>Enter the invoice number and phone number on your receipt to see if your clothes are ready for pickup.</p>
+      </div>
+
+      <div class="track-box">
+        <form id="trackForm" class="track-form">
+          <div class="field">
+            <label for="trackInvoice">Invoice Number</label>
+            <input type="text" id="trackInvoice" placeholder="e.g. 000454" required>
+          </div>
+          <div class="field">
+            <label for="trackPhone">Phone Number</label>
+            <input type="tel" id="trackPhone" placeholder="e.g. 0558500024" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="trackBtn">
+            <span class="material-symbols-rounded" aria-hidden="true">search</span>
+            Check Status
+          </button>
+        </form>
+
+        <div id="trackError" class="track-error" hidden></div>
+
+        <div id="trackResult" class="track-result" hidden>
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+            <div>
+              <strong id="resTitle" style="font-size:17px;"></strong>
+              <div id="resMeta" style="font-size:13.5px; color:var(--text-muted); margin-top:2px;"></div>
+            </div>
+            <div style="text-align:right;">
+              <div id="resTotal" style="font-size:17px; font-weight:700; color:var(--brand);"></div>
+              <div id="resPay" style="font-size:12.5px; font-weight:700;"></div>
             </div>
           </div>
-          <span class="order-inv">#<?= e($order['invoice_number']) ?></span>
-        </div>
 
-        <div class="order-card-bottom">
-          <div class="order-badges">
-            <span class="badge <?= e($pMeta['class']) ?>"><?= e($pMeta['label']) ?></span>
-            <span class="badge <?= e($lMeta['class']) ?>"><?= e($lMeta['label']) ?></span>
-            <?php if ($overdue): ?>
-              <span class="badge badge-overdue-<?= e($overdue['tier']) ?>"><?= e($overdue['label']) ?></span>
-            <?php endif; ?>
+          <div class="progress-steps" id="resSteps">
+            <div class="p-step" data-step="received">1. Received</div>
+            <div class="p-step" data-step="washing">2. Washing</div>
+            <div class="p-step" data-step="ready">3. Ready</div>
+            <div class="p-step" data-step="collected">4. Collected</div>
           </div>
-          <span class="order-total"><?= e(format_money($order['total_amount'])) ?></span>
         </div>
-      </a>
-    <?php endforeach; ?>
-  </div>
-<?php endif; ?>
+      </div>
+    </div>
+  </section>
 
-<?php require __DIR__ . '/includes/layout_bottom.php'; ?>
+  <!-- Contact & Policy Section -->
+  <section class="section" id="contact">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Visit Us</span>
+        <h2>Location, Contact &amp; Shop Policy</h2>
+        <p>Stop by our office or message us directly on WhatsApp for quick inquiries.</p>
+      </div>
+
+      <div class="contact-grid">
+        <div class="info-card">
+          <h3>Get in Touch</h3>
+          <div class="contact-list">
+            <div class="contact-row">
+              <span class="contact-icon"><span class="material-symbols-rounded">location_on</span></span>
+              <div>
+                <div style="font-size:12px; color:var(--text-muted); font-weight:700;">LOCATION</div>
+                <strong><?= e($settings['shop_location']) ?></strong>
+              </div>
+            </div>
+
+            <a href="<?= e($telHref) ?>" class="contact-row">
+              <span class="contact-icon"><span class="material-symbols-rounded">call</span></span>
+              <div>
+                <div style="font-size:12px; color:var(--text-muted); font-weight:700;">PHONE</div>
+                <strong><?= e($settings['shop_phone']) ?></strong>
+              </div>
+            </a>
+
+            <a href="mailto:<?= e($settings['shop_email']) ?>" class="contact-row">
+              <span class="contact-icon"><span class="material-symbols-rounded">mail</span></span>
+              <div>
+                <div style="font-size:12px; color:var(--text-muted); font-weight:700;">EMAIL</div>
+                <strong><?= e($settings['shop_email']) ?></strong>
+              </div>
+            </a>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <a href="<?= e($quickWaUrl) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp">
+              <span class="material-symbols-rounded" aria-hidden="true">chat</span>
+              WhatsApp Us Now
+            </a>
+            <a href="<?= e($telHref) ?>" class="btn btn-outline">
+              <span class="material-symbols-rounded" aria-hidden="true">call</span>
+              Call Shop
+            </a>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3>Customer Pickup Policy</h3>
+          <ul class="policy-list">
+            <?php foreach ($noteLines as $line): ?>
+              <li>
+                <span class="material-symbols-rounded" aria-hidden="true">info</span>
+                <span><?= e($line) ?></span>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="footer-brand-badge">
+            <img src="assets/images/logo-mark.png" alt="<?= e($settings['shop_name']) ?>">
+          </div>
+          <div>
+            <div style="font-weight:700; font-size:17px; color:#ffffff;"><?= e($settings['shop_name']) ?></div>
+            <div style="font-size:12px; opacity:0.78;">" SOO CLEAN SOO FRESH " • <?= e($settings['shop_location']) ?></div>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <a href="#services">Services</a>
+          <a href="#prices">Prices</a>
+          <a href="#track">Track Order</a>
+          <a href="#contact">Contact</a>
+          <a href="dashboard.php" style="color:#93c5fd; font-weight:700;">Staff Management App →</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; <?= date('Y') ?> <?= e($settings['shop_name']) ?>. All rights reserved.</span>
+        <span>Tel: <?= e($settings['shop_phone']) ?> • <?= e($settings['shop_email']) ?></span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    const items = <?= json_encode($items, JSON_UNESCAPED_UNICODE) ?>;
+    const currency = <?= json_encode($settings['currency_symbol']) ?>;
+    const shopName = <?= json_encode($settings['shop_name']) ?>;
+    const shopWaNumber = <?= json_encode($shopWaNumber) ?>;
+
+    // Mobile drawer toggle
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    menuToggle.addEventListener('click', () => mobileDrawer.classList.toggle('open'));
+    mobileDrawer.querySelectorAll('a').forEach((a) => {
+      a.addEventListener('click', () => mobileDrawer.classList.remove('open'));
+    });
+
+    // Live Price Grid & Estimator
+    let activeCat = 'ALL';
+    const estCart = new Map();
+    const grid = document.getElementById('landingPriceGrid');
+    const bar = document.getElementById('estimatorBar');
+    const estCountText = document.getElementById('estCountText');
+    const estTotalText = document.getElementById('estTotalText');
+    const sendEstWaBtn = document.getElementById('sendEstWaBtn');
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function fmtMoney(n) {
+      return currency + ' ' + Number(n || 0).toFixed(2);
+    }
+
+    function renderPrices() {
+      const visible = items.filter((i) => activeCat === 'ALL' || i.category === activeCat);
+      grid.innerHTML = visible.map((item) => {
+        const id = Number(item.id);
+        const qty = estCart.get(id) || 0;
+        return `
+          <div class="price-item-card ${qty > 0 ? 'selected' : ''}" data-id="${id}">
+            <div>
+              <div class="price-item-name">${esc(item.name)}</div>
+              <div class="price-item-cat">${esc(item.category)}</div>
+              <div class="price-item-amount">${fmtMoney(item.unit_price)}</div>
+            </div>
+            <div class="est-stepper">
+              <button type="button" class="est-btn minus" data-delta="-1" aria-label="Remove one">
+                <span class="material-symbols-rounded">remove</span>
+              </button>
+              <span class="est-qty">${qty}</span>
+              <button type="button" class="est-btn plus" data-delta="1" aria-label="Add one">
+                <span class="material-symbols-rounded">add</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateEstimator() {
+      let pieces = 0;
+      let total = 0;
+      const lines = ['Hello ' + shopName + ', I would like to wash the following items:'];
+
+      estCart.forEach((qty, id) => {
+        const item = items.find((i) => Number(i.id) === id);
+        if (!item || qty <= 0) return;
+        const sub = qty * Number(item.unit_price);
+        pieces += qty;
+        total += sub;
+        lines.push('- ' + qty + 'x ' + item.name + ' (' + fmtMoney(sub) + ')');
+      });
+
+      if (pieces === 0) {
+        bar.hidden = true;
+        return;
+      }
+
+      lines.push('');
+      lines.push('Estimated Total: ' + fmtMoney(total));
+
+      estCountText.textContent = pieces + (pieces === 1 ? ' piece estimated' : ' pieces estimated');
+      estTotalText.textContent = fmtMoney(total);
+      sendEstWaBtn.href = 'https://wa.me/' + encodeURIComponent(shopWaNumber) + '?text=' + encodeURIComponent(lines.join('\n'));
+      bar.hidden = false;
+    }
+
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delta]');
+      if (!btn) return;
+      const card = btn.closest('[data-id]');
+      const id = Number(card.getAttribute('data-id'));
+      const delta = Number(btn.getAttribute('data-delta'));
+      const next = Math.max(0, (estCart.get(id) || 0) + delta);
+      if (next === 0) estCart.delete(id);
+      else estCart.set(id, next);
+      renderPrices();
+      updateEstimator();
+    });
+
+    document.getElementById('clearEstBtn').addEventListener('click', () => {
+      estCart.clear();
+      renderPrices();
+      updateEstimator();
+    });
+
+    document.getElementById('landingCatBar').addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-cat]');
+      if (!pill) return;
+      document.querySelectorAll('#landingCatBar .filter-pill').forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      activeCat = pill.getAttribute('data-cat');
+      renderPrices();
+    });
+
+    renderPrices();
+
+    // Order Status Tracking
+    const trackForm = document.getElementById('trackForm');
+    const trackBtn = document.getElementById('trackBtn');
+    const trackError = document.getElementById('trackError');
+    const trackResult = document.getElementById('trackResult');
+    const orderStages = ['received', 'washing', 'ready', 'collected'];
+
+    trackForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inv = document.getElementById('trackInvoice').value.trim();
+      const phone = document.getElementById('trackPhone').value.trim();
+      trackError.hidden = true;
+      trackResult.hidden = true;
+      trackBtn.disabled = true;
+
+      try {
+        const res = await fetch('api/track.php?invoice=' + encodeURIComponent(inv) + '&phone=' + encodeURIComponent(phone));
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Order not found.');
+        }
+
+        const o = data.order;
+        document.getElementById('resTitle').textContent = 'Invoice #' + o.invoice_number + ' — ' + o.customer_name;
+        document.getElementById('resMeta').textContent = o.total_pieces + ' piece' + (o.total_pieces === 1 ? '' : 's') + ' • Dropped off ' + o.order_date;
+        document.getElementById('resTotal').textContent = o.total_formatted;
+        const payEl = document.getElementById('resPay');
+        payEl.textContent = o.has_balance ? (o.payment_label + ' • Balance ' + o.balance_formatted) : o.payment_label;
+        payEl.style.color = o.has_balance ? '#b45309' : '#15803d';
+
+        const currentIdx = orderStages.indexOf(o.laundry_status);
+        document.querySelectorAll('#resSteps .p-step').forEach((el, idx) => {
+          el.classList.remove('done', 'current');
+          if (idx < currentIdx) el.classList.add('done');
+          else if (idx === currentIdx) el.classList.add('current');
+        });
+
+        trackResult.hidden = false;
+      } catch (err) {
+        trackError.textContent = err.message;
+        trackError.hidden = false;
+      } finally {
+        trackBtn.disabled = false;
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -2,7 +2,7 @@
   "name": "TG Cleans — Laundry Manager",
   "short_name": "TG Cleans",
   "description": "Soo Clean Soo Fresh — Lightweight laundry order, pricing, and receipt manager.",
-  "start_url": "./index.php",
+  "start_url": "./dashboard.php",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

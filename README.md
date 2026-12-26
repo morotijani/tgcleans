@@ -13,6 +13,8 @@ A clean, mobile-first laundry management and invoicing web application built wit
 ## Quick Setup (XAMPP)
 1. Ensure **Apache** and **MySQL** are running in the XAMPP Control Panel.
 2. Place this folder inside `C:\xampp\htdocs\tgcleans`.
-3. Open `http://localhost/tgcleans/` in your browser.
+3. Open:
+   - `http://localhost/tgcleans/` — **Public Customer Landing Page** (services, live database price list & WhatsApp estimator, order status tracker, contact & policies)
+   - `http://localhost/tgcleans/dashboard.php` — **Staff Mobile Management App** (also the launch target when installed to a phone's home screen)
    - The app automatically creates the `tgcleans` database, tables, shop settings, and starter clothing prices on first load using XAMPP's default `root` credentials (configurable in `config/config.php`).
    - You can also manually import `database/schema.sql` via phpMyAdmin if preferred.

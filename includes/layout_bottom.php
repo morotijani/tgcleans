@@ -1,7 +1,7 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
-      <a href="index.php" class="nav-item <?= $activeNav === 'home' ? 'active' : '' ?>">
+      <a href="dashboard.php" class="nav-item <?= $activeNav === 'home' ? 'active' : '' ?>">
         <span class="material-symbols-rounded" aria-hidden="true">home</span>
         <span>Home</span>
       </a>

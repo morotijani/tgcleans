@@ -8,7 +8,7 @@ $pageTitle = $pageTitle ?? $settings['shop_name'];
 $pageSubtitle = $pageSubtitle ?? $settings['shop_location'];
 $activeNav = $activeNav ?? 'home';
 $showBack = $showBack ?? false;
-$backUrl = $backUrl ?? 'index.php';
+$backUrl = $backUrl ?? 'dashboard.php';
 $contentClass = $contentClass ?? '';
 $csrf = csrf_token();
 ?>
@@ -45,7 +45,7 @@ $csrf = csrf_token();
             <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span>
           </a>
         <?php else: ?>
-          <a href="index.php" class="brand-mark brand-logo-pill" aria-label="<?= e($settings['shop_name']) ?> Home">
+          <a href="dashboard.php" class="brand-mark brand-logo-pill" aria-label="<?= e($settings['shop_name']) ?> Dashboard">
             <img src="assets/images/logo-mark.png" alt="<?= e($settings['shop_name']) ?> logo">
           </a>
         <?php endif; ?>

@@ -1,7 +1,8 @@
-const CACHE_NAME = 'tgcleans-static-v1';
+const CACHE_NAME = 'tgcleans-static-v2';
 const STATIC_ASSETS = [
   './offline.html',
   './assets/css/app.css',
+  './assets/css/landing.css',
   './assets/js/app.js',
   './assets/images/logo-full.png',
   './assets/images/logo-mark.png',
