@@ -5,7 +5,7 @@ require_once __DIR__ . '/../config/database.php';
 
 function e(?string $value): string
 {
-    return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function get_settings(): array
@@ -19,6 +19,7 @@ function get_settings(): array
         'shop_name' => 'TG CLEANS',
         'shop_location' => 'Airport Round About',
         'shop_phone' => '024 669 9797',
+        'shop_whatsapp' => '024 989 2588',
         'shop_email' => 'tgcleans03@gmail.com',
         'currency_symbol' => 'GH₵',
         'next_invoice_number' => '454',
@@ -38,12 +39,12 @@ function get_settings(): array
 function format_money(float|int|string $amount, ?string $symbol = null): string
 {
     $sym = $symbol ?? (get_settings()['currency_symbol'] ?? 'GH₵');
-    return $sym . ' ' . number_format((float)$amount, 2);
+    return $sym . ' ' . number_format((float) $amount, 2);
 }
 
 function format_money_plain(float|int|string $amount): string
 {
-    return number_format((float)$amount, 2);
+    return number_format((float) $amount, 2);
 }
 
 function format_receipt_date(?string $dateStr): string
@@ -63,7 +64,7 @@ function days_since_order(?string $dateStr): int
     $orderDate = new DateTimeImmutable($dateStr);
     $today = new DateTimeImmutable('today');
     $diff = $orderDate->diff($today);
-    return $diff->invert ? 0 : (int)$diff->days;
+    return $diff->invert ? 0 : (int) $diff->days;
 }
 
 /**

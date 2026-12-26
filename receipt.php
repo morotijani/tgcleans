@@ -56,6 +56,7 @@ $waLines[] = 'Payment: ' . strtoupper($order['payment_status']) . ($balance > 0 
 $waLines[] = 'Status: ' . $lMeta['label'];
 $waLines[] = '';
 $waLines[] = 'Please present this invoice when collecting your laundry. Thank you!';
+$waLines[] = 'WhatsApp: ' . $settings['shop_whatsapp'] . ' | Tel: ' . $settings['shop_phone'];
 
 $waNumber = whatsapp_phone($order['customer_phone']);
 $waUrl = 'https://wa.me/' . rawurlencode($waNumber) . '?text=' . rawurlencode(implode("\n", $waLines));
@@ -97,7 +98,10 @@ require __DIR__ . '/includes/layout_top.php';
       <?php endif; ?>
       <div class="receipt-location">Location: <?= e($settings['shop_location']) ?></div>
       <div class="receipt-contact">
-        Tel: <?= e($settings['shop_phone']) ?> | Email: <?= e($settings['shop_email']) ?>
+        Tel: <?= e($settings['shop_phone']) ?> | WhatsApp: <?= e($settings['shop_whatsapp']) ?>
+      </div>
+      <div class="receipt-contact">
+        Email: <?= e($settings['shop_email']) ?>
       </div>
     </div>
     <div class="receipt-serial-box">

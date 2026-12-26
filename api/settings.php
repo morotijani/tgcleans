@@ -16,6 +16,7 @@ try {
         'shop_name',
         'shop_location',
         'shop_phone',
+        'shop_whatsapp',
         'shop_email',
         'currency_symbol',
         'next_invoice_number',

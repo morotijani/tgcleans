@@ -15,7 +15,8 @@ $featuredItems = array_slice($items, 0, 5);
 $lowestPrice = !empty($items) ? min(array_map(fn($i) => (float)$i['unit_price'], $items)) : 2.00;
 $noteLines = array_values(array_filter(array_map('trim', explode("\n", (string)$settings['receipt_notes']))));
 
-$shopWaNumber = whatsapp_phone($settings['shop_phone']);
+$shopWaDisplay = $settings['shop_whatsapp'] ?: $settings['shop_phone'];
+$shopWaNumber = whatsapp_phone($shopWaDisplay);
 $quickWaText = 'Hello ' . $settings['shop_name'] . ', I would like to book a laundry drop-off / pickup.';
 $quickWaUrl = 'https://wa.me/' . rawurlencode($shopWaNumber) . '?text=' . rawurlencode($quickWaText);
 $telHref = 'tel:' . preg_replace('/[^\d+]/', '', $settings['shop_phone']);
@@ -337,6 +338,14 @@ $telHref = 'tel:' . preg_replace('/[^\d+]/', '', $settings['shop_phone']);
               </div>
             </div>
 
+            <a href="<?= e($quickWaUrl) ?>" target="_blank" rel="noopener" class="contact-row">
+              <span class="contact-icon" style="background:#dcfce7; color:#15803d;"><span class="material-symbols-rounded">chat</span></span>
+              <div>
+                <div style="font-size:12px; color:var(--text-muted); font-weight:700;">WHATSAPP</div>
+                <strong><?= e($shopWaDisplay) ?></strong>
+              </div>
+            </a>
+
             <a href="<?= e($telHref) ?>" class="contact-row">
               <span class="contact-icon"><span class="material-symbols-rounded">call</span></span>
               <div>
@@ -406,7 +415,7 @@ $telHref = 'tel:' . preg_replace('/[^\d+]/', '', $settings['shop_phone']);
 
       <div class="footer-bottom">
         <span>&copy; <?= date('Y') ?> <?= e($settings['shop_name']) ?>. All rights reserved.</span>
-        <span>Tel: <?= e($settings['shop_phone']) ?> • <?= e($settings['shop_email']) ?></span>
+        <span>WhatsApp: <?= e($shopWaDisplay) ?> • Tel: <?= e($settings['shop_phone']) ?></span>
       </div>
     </div>
   </footer>

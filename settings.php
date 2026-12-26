@@ -52,18 +52,24 @@ require __DIR__ . '/includes/layout_top.php';
 
   <div class="form-grid-2">
     <div class="field">
-      <label for="shopPhone">Phone</label>
+      <label for="shopPhone">Call Phone</label>
       <input type="text" id="shopPhone" class="input" value="<?= e($settings['shop_phone']) ?>">
+    </div>
+    <div class="field">
+      <label for="shopWhatsapp">WhatsApp Number</label>
+      <input type="tel" id="shopWhatsapp" class="input" value="<?= e($settings['shop_whatsapp']) ?>" inputmode="tel">
+    </div>
+  </div>
+
+  <div class="form-grid-2">
+    <div class="field">
+      <label for="shopEmail">Email</label>
+      <input type="email" id="shopEmail" class="input" value="<?= e($settings['shop_email']) ?>">
     </div>
     <div class="field">
       <label for="currencySymbol">Currency</label>
       <input type="text" id="currencySymbol" class="input" value="<?= e($settings['currency_symbol']) ?>">
     </div>
-  </div>
-
-  <div class="field">
-    <label for="shopEmail">Email</label>
-    <input type="email" id="shopEmail" class="input" value="<?= e($settings['shop_email']) ?>">
   </div>
 
   <div class="form-grid-2">
@@ -116,6 +122,7 @@ $pageScript = <<<'HTML'
           shop_name: document.getElementById('shopName').value.trim(),
           shop_location: document.getElementById('shopLocation').value.trim(),
           shop_phone: document.getElementById('shopPhone').value.trim(),
+          shop_whatsapp: document.getElementById('shopWhatsapp').value.trim(),
           shop_email: document.getElementById('shopEmail').value.trim(),
           currency_symbol: document.getElementById('currencySymbol').value.trim() || 'GH₵',
           next_invoice_number: document.getElementById('nextInvoiceNumber').value,

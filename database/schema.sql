@@ -90,6 +90,7 @@ INSERT IGNORE INTO `settings` (`setting_key`, `setting_value`) VALUES
   ('shop_name', 'TG CLEANS'),
   ('shop_location', 'Airport Round About'),
   ('shop_phone', '024 669 9797'),
+  ('shop_whatsapp', '0249892588'),
   ('shop_email', 'tgcleans03@gmail.com'),
   ('currency_symbol', 'GH₵'),
   ('next_invoice_number', '454'),

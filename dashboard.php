@@ -55,7 +55,7 @@ require __DIR__ . '/includes/layout_top.php';
   <div class="brand-hero-meta">
     <span><?= e($settings['shop_location']) ?></span>
     <span>•</span>
-    <span><?= e($settings['shop_phone']) ?></span>
+    <span>WhatsApp: <?= e($settings['shop_whatsapp']) ?></span>
   </div>
 </section>
 
