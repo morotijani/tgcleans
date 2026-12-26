@@ -1,0 +1,103 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/helpers.php';
+
+$settings = get_settings();
+
+$pageTitle = 'Shop Settings';
+$pageSubtitle = 'Receipt & business details';
+$activeNav = '';
+$showBack = true;
+$backUrl = 'index.php';
+
+require __DIR__ . '/includes/layout_top.php';
+?>
+
+<form id="settingsForm" class="card stack-md">
+  <h2 class="section-title">Business Info (Shown on Invoice)</h2>
+
+  <div class="field">
+    <label for="shopName">Business Name</label>
+    <input type="text" id="shopName" class="input" value="<?= e($settings['shop_name']) ?>" required>
+  </div>
+
+  <div class="field">
+    <label for="shopLocation">Location</label>
+    <input type="text" id="shopLocation" class="input" value="<?= e($settings['shop_location']) ?>">
+  </div>
+
+  <div class="form-grid-2">
+    <div class="field">
+      <label for="shopPhone">Phone</label>
+      <input type="text" id="shopPhone" class="input" value="<?= e($settings['shop_phone']) ?>">
+    </div>
+    <div class="field">
+      <label for="currencySymbol">Currency</label>
+      <input type="text" id="currencySymbol" class="input" value="<?= e($settings['currency_symbol']) ?>">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="shopEmail">Email</label>
+    <input type="email" id="shopEmail" class="input" value="<?= e($settings['shop_email']) ?>">
+  </div>
+
+  <div class="form-grid-2">
+    <div class="field">
+      <label for="nextInvoiceNumber">Next Invoice #</label>
+      <input type="number" id="nextInvoiceNumber" class="input" min="1" value="<?= e($settings['next_invoice_number']) ?>" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="lostInvoiceFine">Lost Invoice Fine</label>
+      <input type="number" id="lostInvoiceFine" class="input" step="0.50" min="0" value="<?= e($settings['lost_invoice_fine']) ?>" inputmode="decimal">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="receiptNotes">Receipt Policy Notes (one per line)</label>
+    <textarea id="receiptNotes" class="textarea"><?= e($settings['receipt_notes']) ?></textarea>
+  </div>
+
+  <button type="submit" class="btn btn-primary btn-block" id="saveSettingsBtn">Save Settings</button>
+</form>
+
+<?php
+$pageScript = <<<'HTML'
+<script>
+(function () {
+  const form = document.getElementById('settingsForm');
+  const btn = document.getElementById('saveSettingsBtn');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+      await TGCleans.api('api/settings.php', {
+        method: 'POST',
+        body: JSON.stringify({
+          shop_name: document.getElementById('shopName').value.trim(),
+          shop_location: document.getElementById('shopLocation').value.trim(),
+          shop_phone: document.getElementById('shopPhone').value.trim(),
+          shop_email: document.getElementById('shopEmail').value.trim(),
+          currency_symbol: document.getElementById('currencySymbol').value.trim() || 'GH₵',
+          next_invoice_number: document.getElementById('nextInvoiceNumber').value,
+          lost_invoice_fine: document.getElementById('lostInvoiceFine').value,
+          receipt_notes: document.getElementById('receiptNotes').value.trim(),
+        }),
+      });
+      TGCleans.showToast('Shop settings saved!', 'success');
+    } catch (err) {
+      TGCleans.showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save Settings';
+    }
+  });
+})();
+</script>
+HTML;
+
+require __DIR__ . '/includes/layout_bottom.php';
+?>
